@@ -1,48 +1,94 @@
 'use client';
 import { useState, useEffect, useRef, useCallback } from 'react';
 
-export function useSpeechRecognition() {
+export interface UseSpeechRecognitionOptions {
+  onResult?: (result: string) => void;
+  onEnd?: () => void;
+  [key: string]: any;
+}
+
+export function useSpeechRecognition(options?: UseSpeechRecognitionOptions) {
   const [text, setText] = useState('');
+  const [interim, setInterim] = useState('');
   const [isListening, setIsListening] = useState(false);
+  const [supported, setSupported] = useState(false);
   const recognitionRef = useRef<any>(null);
 
   useEffect(() => {
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (SpeechRecognition) {
+      setSupported(true);
       const recognition = new SpeechRecognition();
       recognition.continuous = true;
       recognition.interimResults = true;
       recognition.lang = 'en-US';
 
       recognition.onresult = (event: any) => {
-        let transcript = '';
+        let finalTranscript = '';
+        let interimTranscript = '';
         for (let i = event.resultIndex; i < event.results.length; i++) {
-          transcript += event.results[i][0].transcript;
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += transcript;
+          } else {
+            interimTranscript += transcript;
+          }
         }
-        setText(transcript);
+        if (finalTranscript) {
+          setText((prev) => prev + ' ' + finalTranscript);
+          if (options?.onResult) options.onResult(finalTranscript);
+        }
+        setInterim(interimTranscript);
       };
 
       recognition.onend = () => {
         setIsListening(false);
+        if (options?.onEnd) options.onEnd();
+      };
+
+      recognition.onerror = (err: any) => {
+        console.error('Speech recognition error:', err);
+        setIsListening(false);
       };
 
       recognitionRef.current = recognition;
+    } else {
+      setSupported(false);
     }
   }, []);
 
-  const startListening = useCallback(() => {
+  const start = useCallback(() => {
     if (recognitionRef.current) {
-      recognitionRef.current.start();
-      setIsListening(true);
+      try {
+        recognitionRef.current.start();
+        setIsListening(true);
+      } catch (e) {
+        console.warn('Recognition start failed:', e);
+      }
     }
   }, []);
 
-  const stopListening = useCallback(() => {
+  const stop = useCallback(() => {
     if (recognitionRef.current) {
-      recognitionRef.current.stop();
-      setIsListening(false);
+      try {
+        recognitionRef.current.stop();
+        setIsListening(false);
+      } catch (e) {
+        console.warn('Recognition stop failed:', e);
+      }
     }
   }, []);
 
-  return { text, isListening, startListening, stopListening };
+  return {
+    supported,
+    listening: isListening,
+    isListening,
+    interim,
+    text,
+    start,
+    stop,
+    startListening: start,
+    stopListening: stop,
+  };
 }
