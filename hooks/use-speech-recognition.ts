@@ -25,21 +25,26 @@ export function useSpeechRecognition(options?: UseSpeechRecognitionOptions) {
       recognition.lang = 'en-US';
 
       recognition.onresult = (event: any) => {
-        let finalTranscript = '';
-        let interimTranscript = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
+        let fullFinalText = '';
+        let interimText = '';
+
+        // Pehle se lekar ab tak ka poora clean transcript rebuild karein
+        for (let i = 0; i < event.results.length; i++) {
           const transcript = event.results[i][0].transcript;
           if (event.results[i].isFinal) {
-            finalTranscript += transcript;
+            fullFinalText += transcript + ' ';
           } else {
-            interimTranscript += transcript;
+            interimText += transcript;
           }
         }
-        if (finalTranscript) {
-          setText((prev) => prev + ' ' + finalTranscript);
-          if (options?.onResult) options.onResult(finalTranscript);
+
+        const cleanedText = fullFinalText.trim();
+        setText(cleanedText);
+        setInterim(interimText);
+
+        if (cleanedText && options?.onResult) {
+          options.onResult(cleanedText);
         }
-        setInterim(interimTranscript);
       };
 
       recognition.onend = () => {
@@ -61,6 +66,8 @@ export function useSpeechRecognition(options?: UseSpeechRecognitionOptions) {
   const start = useCallback(() => {
     if (recognitionRef.current) {
       try {
+        setText('');
+        setInterim('');
         recognitionRef.current.start();
         setIsListening(true);
       } catch (e) {
