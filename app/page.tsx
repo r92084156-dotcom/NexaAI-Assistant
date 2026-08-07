@@ -21,6 +21,7 @@ export default function NexaAssistant() {
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [status, setStatus] = useState<'STANDING BY' | 'LISTENING' | 'THINKING' | 'SPEAKING'>('STANDING BY');
+  const statusRef = useRef('STANDING_BY');
   
   // Audio Control State (Tracks which message index is currently playing)
   const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
@@ -178,17 +179,25 @@ export default function NexaAssistant() {
 
     recognition.onend = () => {
       if (statusRef.current === 'LISTENING') {
-        try { recognition.start(); } catch (e) { setStatus('STANDING BY'); }
+        setTimeout(() => {
+          try {
+            recognition.start();
+          } catch (e) {
+            setStatus('STANDING BY');
+          }
+        }, 150);
+      } else {
+        setStatus('STANDING BY');
       }
     };
 
     try {
       recognition.start();
+      setStatus('LISTENING');
     } catch (err) {
       setStatus('STANDING BY');
     }
   };
-
   // Send or Update Message
   const handleSend = async () => {
     if (!input.trim()) return;

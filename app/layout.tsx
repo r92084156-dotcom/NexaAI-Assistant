@@ -6,12 +6,11 @@ import './globals.css'
 const geistSans = Geist({ subsets: ['latin'], variable: '--font-sans' })
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-mono' })
 
-export const metadata: Metadata = {
-  title: 'Nexa — Voice AI Assistant',
-  description:
-    'Nexa is a JARVIS-style voice AI assistant. Talk to it, and it thinks, searches the web, and speaks back.',
-  generator: 'v0.app',
-}
+export const metadata = {
+  title: 'Nexa AI Assistant',
+  description: 'Voice AI Assistant App',
+  manifest: '/manifest.json',
+};
 
 export const viewport: Viewport = {
   colorScheme: 'dark',
